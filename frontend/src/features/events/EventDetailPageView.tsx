@@ -44,6 +44,8 @@ import { useMemo, useState } from 'react'
 const linkButtonSecondary =
 	'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-5 text-sm font-medium text-gray-900 transition hover:bg-gray-50'
 
+const getCurrentTimestamp = () => Date.now()
+
 type Props = {
 	eventId: string
 }
@@ -75,11 +77,14 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 
 	const eventTime = data ? new Date(data.date).getTime() : 0
 	const graceMs = 60 * 60 * 1000
-	const canRegister = Boolean(data && eventTime >= Date.now() - graceMs)
+	const [now] = useState(getCurrentTimestamp)
+	const canRegister = Boolean(data && eventTime >= now - graceMs)
+	const isAdmin = isAdminUser(auth.user?.role)
 
 	const handleRegister = async () => {
 		if (!data) return
 		resetReg()
+		if (isAdmin) return
 		if (!auth.isAuthenticated) {
 			openLogin(`/events/${data.id}`)
 			return
@@ -89,9 +94,8 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 		} catch {}
 	}
 
-	const isPast = Boolean(data && eventTime < Date.now())
+	const isPast = Boolean(data && eventTime < now)
 
-	const isAdmin = isAdminUser(auth.user?.role)
 	const googleCalendarUrl = data ? getGoogleCalendarUrl(data) : '#'
 
 	const handleDeleteEvent = async () => {
@@ -245,7 +249,8 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 							</div>
 
 							<div className='space-y-6'>
-								<Card className='rounded-2xl border-gray-200/80 p-6 shadow-sm'>
+								{!isAdmin ? (
+									<Card className='rounded-2xl border-gray-200/80 p-6 shadow-sm'>
 									<CardHeader className='mb-3 p-0'>
 										<CardTitle className='text-lg'>Реєстрація</CardTitle>
 										<CardDescription>
@@ -301,7 +306,8 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 											</p>
 										) : null}
 									</CardContent>
-								</Card>
+									</Card>
+								) : null}
 
 								<Card className='rounded-2xl border-gray-200/80 p-6 shadow-sm'>
 									<CardHeader className='mb-2 p-0'>

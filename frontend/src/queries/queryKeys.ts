@@ -7,9 +7,12 @@ import type {
 export const queryKeys = {
 	events: (params?: EventQueryParams) => ['events', params] as const,
 	event: (id: string) => ['events', id] as const,
-	registrations: (params?: RegistrationsQueryParams) =>
-		['registrations', 'me', params] as const,
-	registrationStreak: () => ['registrations', 'me', 'streak'] as const,
-	adminRegistrations: (params?: AdminRegistrationsQueryParams) =>
-		['registrations', 'admin', params] as const
+	registrations: (ownerKey: string, params?: RegistrationsQueryParams) =>
+		['registrations', 'me', ownerKey, params] as const,
+	registrationStreak: (ownerKey: string) =>
+		['registrations', 'me', ownerKey, 'streak'] as const,
+	adminRegistrations: (
+		ownerKey: string,
+		params?: AdminRegistrationsQueryParams
+	) => ['registrations', 'admin', ownerKey, params] as const
 }

@@ -15,6 +15,7 @@ namespace EventApp.Controllers;
 public class RegistrationsController(IRegistrationService registrationService) : ControllerBase
 {
     [HttpPost("events/{eventId:guid}")]
+    [Authorize(Roles = "User")]
     [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status201Created)]
     public async Task<IActionResult> Register(Guid eventId, CancellationToken cancellationToken)
     {
@@ -24,6 +25,7 @@ public class RegistrationsController(IRegistrationService registrationService) :
     }
 
     [HttpDelete("events/{eventId:guid}")]
+    [Authorize(Roles = "User")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Cancel(Guid eventId, CancellationToken cancellationToken)
     {
@@ -33,6 +35,7 @@ public class RegistrationsController(IRegistrationService registrationService) :
     }
 
     [HttpGet("me")]
+    [Authorize(Roles = "User")]
     [ProducesResponseType(typeof(PagedResponse<RegistrationResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMyRegistrations([FromQuery] PaginationQuery query, CancellationToken cancellationToken)
     {
@@ -42,6 +45,7 @@ public class RegistrationsController(IRegistrationService registrationService) :
     }
 
     [HttpGet("me/streak")]
+    [Authorize(Roles = "User")]
     [ProducesResponseType(typeof(RegistrationStreakResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMyRegistrationStreak([FromQuery] int? timezoneOffsetMinutes, CancellationToken cancellationToken)
     {

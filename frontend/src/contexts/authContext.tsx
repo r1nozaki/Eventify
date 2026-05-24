@@ -17,6 +17,7 @@ import {
 	getStoredUser,
 	persistAuth
 } from '@/lib/tokenStorage'
+import { useQueryClient } from '@tanstack/react-query'
 
 type AuthContextValue = {
 	user: AuthUserDto | null
@@ -29,12 +30,17 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+	const queryClient = useQueryClient()
 	const [user, setUser] = useState<AuthUserDto | null>(null)
 	const [hydrated, setHydrated] = useState(false)
 
 	useEffect(() => {
-		setUser(getStoredUser())
-		setHydrated(true)
+		const hydrateTimer = window.setTimeout(() => {
+			setUser(getStoredUser())
+			setHydrated(true)
+		}, 0)
+
+		return () => window.clearTimeout(hydrateTimer)
 	}, [])
 
 	const setSession = useCallback((response: AuthResponseDto) => {
@@ -43,13 +49,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			email: response.email,
 			role: response.role
 		}
+		queryClient.removeQueries({ queryKey: ['registrations'] })
 		persistAuth({
 			accessToken: response.token,
 			refreshToken: response.refreshToken,
 			user: nextUser
 		})
 		setUser(nextUser)
-	}, [])
+	}, [queryClient])
 
 	const clearSession = useCallback(async () => {
 		const token = getStoredAccessToken()
@@ -60,9 +67,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 				// Local logout should still complete if token revocation fails.
 			}
 		}
+		queryClient.removeQueries({ queryKey: ['registrations'] })
 		clearAuthStorage()
 		setUser(null)
-	}, [])
+	}, [queryClient])
 
 	const value = useMemo(
 		() =>

@@ -18,6 +18,11 @@ public class RegistrationService(
         var user = await userRepository.GetByIdAsync(userId, cancellationToken)
                    ?? throw new AppException("User not found.", StatusCodes.Status404NotFound);
 
+        if (user.Role == UserRole.Admin)
+        {
+            throw new AppException("Admins cannot register for events.", StatusCodes.Status403Forbidden);
+        }
+
         var eventEntity = await eventRepository.GetByIdAsync(eventId, cancellationToken)
                           ?? throw new AppException("Event not found.", StatusCodes.Status404NotFound);
 
