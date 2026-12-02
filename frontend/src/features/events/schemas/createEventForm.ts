@@ -11,6 +11,8 @@ const eventCategorySchema = z.enum([
 const eventFormatSchema = z.enum(['online', 'offline', 'hybrid'])
 
 export const createEventFormSchema = z.object({
+	venueId: z.string().optional(),
+    meetingUrl: z.string().refine(x => !x || /^https:\/\//.test(x), 'Вкажіть HTTPS-посилання').optional(),
 	title: z
 		.string()
 		.trim()
@@ -20,7 +22,7 @@ export const createEventFormSchema = z.object({
 		.string()
 		.trim()
 		.min(4, 'Додайте опис')
-		.max(8000, 'Опис завеликий'),
+		.max(2000, 'Опис завеликий'),
 	dateLocal: z.string().min(1, 'Оберіть дату та час'),
 	location: z
 		.string()

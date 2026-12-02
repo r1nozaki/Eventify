@@ -8,10 +8,14 @@ export type EventDto = {
 	createdAt: string
 	category: string
 	format: string
+	organizerId?: string | null
+	canManage?: boolean
+	venueId?: string | null
+	meetingUrl?: string | null
 	approvedRegistrationCount: number
 }
 
-export type RegistrationStatusDto = 'Pending' | 'Approved' | 'Rejected'
+export type RegistrationStatusDto = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'
 
 export type RegistrationDto = {
 	id: string
@@ -21,6 +25,7 @@ export type RegistrationDto = {
 	eventTitle: string
 	eventCategory?: string
 	eventFormat?: string
+	checkedInAt?: string | null
 	status: RegistrationStatusDto
 	createdAt: string
 }

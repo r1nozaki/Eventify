@@ -39,6 +39,21 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await dbContext.Database.MigrateAsync();
     await SeedData.InitializeAsync(dbContext);
+    if (args.Length == 2 && args[0] == "--promote-admin")
+    {
+        var email = args[1].Trim().ToLowerInvariant();
+        var user = await dbContext.Users.SingleAsync(x => x.Email == email);
+        user.Role = EventApp.Models.Enums.UserRole.Admin;
+        await dbContext.SaveChangesAsync();
+        Console.WriteLine("Administrator role assigned. Sign in again to obtain an updated token.");
+        return;
+    }
+    if (args.Contains("--warehouse-load"))
+    {
+        await scope.ServiceProvider.GetRequiredService<EventApp.Services.WarehouseService>().LoadAsync(CancellationToken.None);
+        Console.WriteLine("Warehouse load completed.");
+        return;
+    }
 }
 
 app.Run();

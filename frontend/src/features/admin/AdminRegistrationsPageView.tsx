@@ -1,5 +1,6 @@
 'use client'
 
+import { RegistrationActions } from '@/features/registrations/RegistrationActions'
 import { Badge } from '@/components/core/Badge/Badge'
 import { Button } from '@/components/core/Button/Button'
 import { Card } from '@/components/core/Card/Card'
@@ -16,6 +17,7 @@ import { useEffect, useState } from 'react'
 
 export const AdminRegistrationsPageView = () => {
 	const [page, setPage] = useState(1)
+	const [actionError, setActionError] = useState('')
 	const pageSize = 15
 	const searchParams = useSearchParams()
 	const eventIdFilter = searchParams.get('eventId') ?? undefined
@@ -33,10 +35,11 @@ export const AdminRegistrationsPageView = () => {
 	const { mutateAsync: patchStatus, isPending } = usePatchRegistrationStatus()
 
 	const act = async (id: string, status: RegistrationStatusDto) => {
+		setActionError('')
 		try {
 			await patchStatus({ registrationId: id, status })
-		} catch {
-			/* surfaced via query */
+		} catch (e) {
+			setActionError(extractApiMessage(e, 'Не вдалося змінити статус'))
 		}
 	}
 
@@ -70,7 +73,11 @@ export const AdminRegistrationsPageView = () => {
 					</Link>
 					.
 				</p>
-			</header>
+			<Link href='/admin/analytics' className='text-purple-700 underline'>Аналітика заходів</Link>{' · '}
+                <Link href='/admin/venues' className='text-purple-700 underline'>Майданчики</Link>
+                {' · '}<Link href='/admin/users' className='text-purple-700 underline'>Організатори</Link>
+            </header>
+            {actionError && <p role='alert' className='text-red-700'>{actionError}</p>}
 
 			<Card className='overflow-hidden rounded-2xl border-gray-200/80 p-0 shadow-sm'>
 				{isLoading ? (
@@ -114,6 +121,7 @@ export const AdminRegistrationsPageView = () => {
 										</td>
 										<td className='px-4 py-3'>
 											<RegistrationBadge status={row.status} />
+                                            <RegistrationActions row={row} manager />
 										</td>
 										<td className='hidden whitespace-nowrap px-4 py-3 text-gray-500 sm:table-cell'>
 											{formatDateTimeUtc(row.createdAt)}
@@ -124,7 +132,7 @@ export const AdminRegistrationsPageView = () => {
 													type='button'
 													variant='secondary'
 													className='h-9 px-3 text-xs'
-													disabled={isPending || row.status === 'Approved'}
+													disabled={isPending || row.status === 'Cancelled' || Boolean(row.checkedInAt) || row.status === 'Approved'}
 													onClick={() => act(row.id, 'Approved')}
 												>
 													Схвалити
@@ -133,7 +141,7 @@ export const AdminRegistrationsPageView = () => {
 													type='button'
 													variant='secondary'
 													className='h-9 border-red-200 px-3 text-xs text-red-700 hover:border-red-300 hover:bg-red-50'
-													disabled={isPending || row.status === 'Rejected'}
+													disabled={isPending || row.status === 'Cancelled' || Boolean(row.checkedInAt) || row.status === 'Rejected'}
 													onClick={() => act(row.id, 'Rejected')}
 												>
 													Відхилити

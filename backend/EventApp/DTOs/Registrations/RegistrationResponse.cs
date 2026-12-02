@@ -9,4 +9,5 @@ public record RegistrationResponse(
     string EventCategory,
     string EventFormat,
     string Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    DateTime? CheckedInAt);

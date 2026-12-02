@@ -6,22 +6,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventApp.Repositories;
 
-public class RegistrationRepository(AppDbContext dbContext) : IRegistrationRepository
+public class RegistrationRepository(AppDbContext dbContext, EventApp.Services.CurrentActor actor) : IRegistrationRepository
 {
     public Task<ParticipantRegistration?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        => dbContext.ParticipantRegistrations
+        => dbContext.ParticipantRegistrations.IgnoreQueryFilters()
             .Include(r => r.User)
             .Include(r => r.Event)
+            .Include(r => r.Attendance)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
     public Task<ParticipantRegistration?> GetByUserAndEventAsync(Guid userId, Guid eventId, CancellationToken cancellationToken = default)
-        => dbContext.ParticipantRegistrations
+        => dbContext.ParticipantRegistrations.IgnoreQueryFilters()
             .Include(r => r.User)
             .Include(r => r.Event)
+            .Include(r => r.Attendance)
             .FirstOrDefaultAsync(r => r.UserId == userId && r.EventId == eventId, cancellationToken);
 
     public Task<List<DateTime>> GetCreatedAtByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
-        => dbContext.ParticipantRegistrations
+        => dbContext.ParticipantRegistrations.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(r => r.UserId == userId)
             .Select(r => r.CreatedAt)
@@ -29,8 +31,9 @@ public class RegistrationRepository(AppDbContext dbContext) : IRegistrationRepos
 
     public async Task<(List<ParticipantRegistration> Items, int TotalCount)> GetByUserIdAsync(Guid userId, PaginationQuery query, CancellationToken cancellationToken = default)
     {
-        var registrations = dbContext.ParticipantRegistrations
+        var registrations = dbContext.ParticipantRegistrations.IgnoreQueryFilters()
             .Include(r => r.Event)
+            .Include(r => r.Attendance)
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.CreatedAt);
 
@@ -45,10 +48,13 @@ public class RegistrationRepository(AppDbContext dbContext) : IRegistrationRepos
 
     public async Task<(List<ParticipantRegistration> Items, int TotalCount)> GetAllAsync(RegistrationQuery query, CancellationToken cancellationToken = default)
     {
-        var registrations = dbContext.ParticipantRegistrations
+        var registrations = dbContext.ParticipantRegistrations.IgnoreQueryFilters()
             .Include(r => r.User)
             .Include(r => r.Event)
+            .Include(r => r.Attendance)
             .AsQueryable();
+
+        if (!actor.IsAdmin) registrations = registrations.Where(r => r.Event!.OrganizerId == actor.Id);
 
         if (query.EventId.HasValue)
         {

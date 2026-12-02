@@ -20,6 +20,8 @@ const normalizeEventDto = (e: EventDto): EventDto => {
 }
 
 export type CreateEventPayload = {
+    venueId?: string | null;
+    meetingUrl?: string | null;
     title: string;       
     description: string; 
     date: string;        

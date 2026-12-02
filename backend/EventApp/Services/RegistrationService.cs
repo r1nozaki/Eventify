@@ -1,3 +1,5 @@
+using EventApp.Data;
+using Microsoft.EntityFrameworkCore;
 using EventApp.DTOs.Common;
 using EventApp.DTOs.Queries;
 using EventApp.DTOs.Registrations;
@@ -10,21 +12,20 @@ namespace EventApp.Services;
 
 public class RegistrationService(
     IRegistrationRepository registrationRepository,
-    IEventRepository eventRepository,
-    IUserRepository userRepository) : IRegistrationService
+    IUserRepository userRepository, AppDbContext db, CurrentActor actor) : IRegistrationService
 {
     public async Task<RegistrationResponse> RegisterAsync(Guid userId, Guid eventId, CancellationToken cancellationToken = default)
     {
         var user = await userRepository.GetByIdAsync(userId, cancellationToken)
                    ?? throw new AppException("User not found.", StatusCodes.Status404NotFound);
 
-        if (user.Role == UserRole.Admin)
+        if (user.Role != UserRole.User)
         {
             throw new AppException("Admins cannot register for events.", StatusCodes.Status403Forbidden);
         }
 
-        var eventEntity = await eventRepository.GetByIdAsync(eventId, cancellationToken)
-                          ?? throw new AppException("Event not found.", StatusCodes.Status404NotFound);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var eventEntity = await EventLock.AcquireAsync(db, eventId, cancellationToken);
 
         if (eventEntity.Date < DateTime.UtcNow)
         {
@@ -32,7 +33,7 @@ public class RegistrationService(
         }
 
         var existing = await registrationRepository.GetByUserAndEventAsync(userId, eventId, cancellationToken);
-        if (existing is not null)
+        if (existing is not null && existing.Status != RegistrationStatus.Cancelled)
         {
             throw new AppException("You are already registered for this event.", StatusCodes.Status409Conflict);
         }
@@ -43,7 +44,7 @@ public class RegistrationService(
             throw new AppException("Event capacity reached.", StatusCodes.Status409Conflict);
         }
 
-        var registration = new ParticipantRegistration
+        var registration = existing ?? new ParticipantRegistration
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -54,16 +55,27 @@ public class RegistrationService(
             Event = eventEntity
         };
 
-        await registrationRepository.AddAsync(registration, cancellationToken);
+        registration.Status = RegistrationStatus.Pending;
+        registration.UpdatedAt = DateTime.UtcNow;
+        if (existing is null) await registrationRepository.AddAsync(registration, cancellationToken);
+        else await registrationRepository.UpdateAsync(registration, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Map(registration);
     }
 
     public async Task CancelAsync(Guid userId, Guid eventId, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var item = await EventLock.AcquireAsync(db, eventId, cancellationToken);
         var registration = await registrationRepository.GetByUserAndEventAsync(userId, eventId, cancellationToken)
                            ?? throw new AppException("Registration not found.", StatusCodes.Status404NotFound);
 
-        await registrationRepository.DeleteAsync(registration, cancellationToken);
+        if (registration.Attendance != null || item.Date <= DateTime.UtcNow)
+            throw new AppException("Cannot cancel after the event has started.", 409);
+        registration.Status = RegistrationStatus.Cancelled;
+        registration.UpdatedAt = DateTime.UtcNow;
+        await registrationRepository.UpdateAsync(registration, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<RegistrationStreakResponse> GetMyRegistrationStreakAsync(
@@ -122,14 +134,22 @@ public class RegistrationService(
 
     public async Task<RegistrationResponse> UpdateStatusAsync(Guid registrationId, string status, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var eventId = await db.ParticipantRegistrations.Where(x => x.Id == registrationId)
+            .Select(x => (Guid?)x.EventId).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new AppException("Registration not found.", 404);
+        var item = await EventLock.AcquireAsync(db, eventId, cancellationToken);
+        actor.RequireManage(item);
         var registration = await registrationRepository.GetByIdAsync(registrationId, cancellationToken)
                            ?? throw new AppException("Registration not found.", StatusCodes.Status404NotFound);
 
-        if (!Enum.TryParse<RegistrationStatus>(status, true, out var parsedStatus))
+        if (!Enum.TryParse<RegistrationStatus>(status, true, out var parsedStatus) || !Enum.IsDefined(parsedStatus))
         {
             throw new AppException("Invalid registration status.", StatusCodes.Status400BadRequest);
         }
 
+        if (registration.Status == RegistrationStatus.Cancelled || registration.Attendance != null || item.Date <= DateTime.UtcNow)
+            throw new AppException("This registration cannot be moderated.", 409);
         if (parsedStatus == RegistrationStatus.Approved && registration.Status != RegistrationStatus.Approved)
         {
             var approvedCount = await registrationRepository.CountApprovedByEventIdAsync(
@@ -143,7 +163,9 @@ public class RegistrationService(
         }
 
         registration.Status = parsedStatus;
+        registration.UpdatedAt = DateTime.UtcNow;
         await registrationRepository.UpdateAsync(registration, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return Map(registration);
     }
@@ -158,5 +180,5 @@ public class RegistrationService(
             registration.Event?.Category ?? string.Empty,
             registration.Event?.Format ?? string.Empty,
             registration.Status.ToString(),
-            registration.CreatedAt);
+            registration.CreatedAt, registration.Attendance?.CheckedInAt);
 }

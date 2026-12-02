@@ -20,6 +20,10 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddAppServices(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
+        services.AddScoped<CurrentActor>();
+        services.AddScoped<WarehouseService>();
+        services.AddHostedService<WarehouseWorker>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IRegistrationRepository, RegistrationRepository>();

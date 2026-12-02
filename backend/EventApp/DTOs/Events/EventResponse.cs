@@ -10,4 +10,8 @@ public record EventResponse(
     DateTime CreatedAt,
     string Category,
     string Format,
-    int ApprovedRegistrationCount);
+    int ApprovedRegistrationCount,
+    Guid? OrganizerId,
+    Guid? VenueId,
+    string? MeetingUrl,
+    bool CanManage);

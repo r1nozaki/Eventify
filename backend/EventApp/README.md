@@ -1,5 +1,7 @@
 # Eventify Backend (ASP.NET Core 8)
 
+For the current operations/attendance/warehouse extension, role bootstrap and deployment instructions, see [the implementation guide](../../docs/IMPLEMENTATION.md). Public registration always creates a User; administrator access is assigned through the documented local command.
+
 Production-ready Eventify API with JWT auth, refresh tokens, role-based access, EF Core/PostgreSQL, Docker, Serilog logging, validation, and health checks.
 
 ## Stack

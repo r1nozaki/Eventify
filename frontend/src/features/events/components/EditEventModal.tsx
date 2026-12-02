@@ -1,5 +1,6 @@
 'use client'
 
+import { VenueFields } from './VenueFields'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Input } from '@/components/core/Input/Input'
 import { Modal } from '@/components/core/Modal/Modal'
@@ -28,6 +29,8 @@ type Props = {
 }
 
 const mapEventToForm = (ev: EventDto): CreateEventFormValues => ({
+	venueId: ev.venueId || '',
+    meetingUrl: ev.meetingUrl || '',
 	title: ev.title,
 	description: ev.description,
 	dateLocal: toDatetimeLocalValue(ev.date),
@@ -81,7 +84,9 @@ export const EditEventModal = ({ isOpen, event, onClose }: Props) => {
 					location: values.location.trim(),
 					capacity: values.capacity,
 					category: values.category,
-					format: values.format
+					format: values.format,
+                    venueId: values.venueId || null,
+                    meetingUrl: values.meetingUrl || null
 				}
 			})
 			onClose()
@@ -199,7 +204,8 @@ export const EditEventModal = ({ isOpen, event, onClose }: Props) => {
 					/>
 				</div>
 
-				<div className='grid gap-4 sm:grid-cols-2'>
+				<VenueFields form={form} />
+                <div className='grid gap-4 sm:grid-cols-2'>
 					<Select
 						id='ee-category'
 						label='Категорія'

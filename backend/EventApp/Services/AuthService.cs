@@ -26,9 +26,8 @@ public class AuthService(
             throw new AppException("Username already in use.", StatusCodes.Status409Conflict);
         }
 
-        var role = request.Email.EndsWith("@admin.eventify", StringComparison.OrdinalIgnoreCase)
-            ? Models.Enums.UserRole.Admin
-            : Models.Enums.UserRole.User;
+        // Privileged roles are assigned by an existing administrator, never inferred from an email suffix.
+        var role = Models.Enums.UserRole.User;
 
         var user = new User
         {

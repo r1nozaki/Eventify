@@ -63,7 +63,7 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 	})
 
 	const myRegistration = useMemo(
-		() => regPage?.items.find(r => r.eventId === eventId),
+		() => regPage?.items.find(r => r.eventId === eventId && r.status !== 'Cancelled'),
 		[regPage?.items, eventId]
 	)
 
@@ -76,7 +76,7 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 	} = useCreateRegistration()
 
 	const eventTime = data ? new Date(data.date).getTime() : 0
-	const graceMs = 60 * 60 * 1000
+	const graceMs = 0
 	const [now] = useState(getCurrentTimestamp)
 	const canRegister = Boolean(data && eventTime >= now - graceMs)
 	const isAdmin = isAdminUser(auth.user?.role)
@@ -100,7 +100,7 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 
 	const handleDeleteEvent = async () => {
 		if (!data) return
-		if (!window.confirm('Видалити цю подію? Дію не можна скасувати.')) {
+		if (!window.confirm('Архівувати подію? Вона зникне з каталогу, а заявки й історія збережуться.')) {
 			return
 		}
 		try {
@@ -140,7 +140,7 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 					</Card>
 				) : data ? (
 					<>
-						{isAdmin ? (
+						{data.canManage ? (
 							<div className='flex flex-wrap items-center gap-2 rounded-2xl border border-violet-100 bg-white p-4 shadow-sm'>
 								<span className='text-xs font-semibold uppercase tracking-wide text-violet-700'>
 									Адмін
@@ -163,14 +163,14 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 									className='h-9 gap-2 border-red-200 px-4 text-sm text-red-700 hover:bg-red-50'
 									disabled={deleteEventMut.isPending}
 									isLoading={deleteEventMut.isPending}
-									loadingText='Видалення…'
+									loadingText='Архівування…'
 									onClick={handleDeleteEvent}
 								>
 									<Trash2
 										className='h-4 w-4'
 										aria-hidden
 									/>
-									Видалити
+									Архівувати
 								</Button>
 								<Link
 									href={`/admin/registrations?eventId=${data.id}`}
@@ -188,7 +188,7 @@ export const EventDetailPageView = ({ eventId }: Props) => {
 							<p className='rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>
 								{extractApiMessage(
 									deleteEventMut.error,
-									'Не вдалося видалити подію.'
+									'Не вдалося архівувати подію.'
 								)}
 							</p>
 						) : null}

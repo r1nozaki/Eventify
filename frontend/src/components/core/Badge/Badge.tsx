@@ -21,7 +21,8 @@ export const Badge = ({ children, className }: BadgeProps) => (
 const statusStyles: Record<RegistrationStatusDto, string> = {
 	Approved: 'text-green-600 bg-green-100',
 	Pending: 'bg-amber-100 text-amber-800',
-	Rejected: 'text-red-600 bg-red-100'
+	Rejected: 'text-red-600 bg-red-100',
+	Cancelled: 'text-gray-600 bg-gray-100'
 }
 
 type RegistrationBadgeProps = {
@@ -38,7 +39,8 @@ export const RegistrationBadge = ({
 	const labelUa: Record<string, string> = {
 		Pending: 'Очікує',
 		Approved: 'Підтверджено',
-		Rejected: 'Відхилено'
+		Rejected: 'Відхилено',
+		Cancelled: 'Скасовано'
 	}
 
 	return (

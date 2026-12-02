@@ -1,5 +1,6 @@
 'use client'
 
+import { RegistrationActions } from './RegistrationActions'
 import { RegistrationBadge } from '@/components/core/Badge/Badge'
 import { Card } from '@/components/core/Card/Card'
 import { EmptyState } from '@/components/core/EmptyState/EmptyState'
@@ -115,6 +116,7 @@ export const RegistrationsPageView = () => {
 									</td>
 									<td className='px-6 py-4'>
 										<RegistrationBadge status={item.status} />
+                                        <RegistrationActions row={item} />
 									</td>
 									<td className='px-6 py-4 text-gray-600'>
 										{formatDateTimeUtc(item.createdAt)}
@@ -142,6 +144,7 @@ export const RegistrationsPageView = () => {
 								</Link>
 							</div>
 							<RegistrationBadge status={item.status} />
+                                        <RegistrationActions row={item} />
 						</div>
 						<p className='mt-4 text-xs text-gray-500'>
 							Подано: {formatDateTimeUtc(item.createdAt)}

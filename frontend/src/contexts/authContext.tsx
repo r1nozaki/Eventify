@@ -50,6 +50,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			role: response.role
 		}
 		queryClient.removeQueries({ queryKey: ['registrations'] })
+		queryClient.removeQueries({ queryKey: ['events'] })
+		queryClient.removeQueries({ queryKey: ['warehouse'] })
+		queryClient.removeQueries({ queryKey: ['users'] })
 		persistAuth({
 			accessToken: response.token,
 			refreshToken: response.refreshToken,
@@ -68,6 +71,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			}
 		}
 		queryClient.removeQueries({ queryKey: ['registrations'] })
+		queryClient.removeQueries({ queryKey: ['events'] })
+		queryClient.removeQueries({ queryKey: ['warehouse'] })
+		queryClient.removeQueries({ queryKey: ['users'] })
 		clearAuthStorage()
 		setUser(null)
 	}, [queryClient])

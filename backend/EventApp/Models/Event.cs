@@ -15,5 +15,10 @@ public class Event
 
     public string Format { get; set; } = "offline";
 
+    public Guid? OrganizerId { get; set; }
+    public Guid? VenueId { get; set; }
+    public string? MeetingUrl { get; set; }
+    public DateTime? ArchivedAt { get; set; }
+
     public ICollection<ParticipantRegistration> Registrations { get; set; } = new List<ParticipantRegistration>();
 }

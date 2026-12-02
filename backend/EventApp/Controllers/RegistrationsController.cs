@@ -55,7 +55,7 @@ public class RegistrationsController(IRegistrationService registrationService) :
     }
 
     [HttpGet]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Organizer")]
     [ProducesResponseType(typeof(PagedResponse<RegistrationResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll([FromQuery] RegistrationQuery query, CancellationToken cancellationToken)
     {
@@ -64,7 +64,7 @@ public class RegistrationsController(IRegistrationService registrationService) :
     }
 
     [HttpPatch("{registrationId:guid}/status")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Organizer")]
     [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateStatus(Guid registrationId, [FromBody] RegistrationStatusUpdateRequest request, CancellationToken cancellationToken)
     {

@@ -168,7 +168,7 @@ public class EventRepository(AppDbContext dbContext) : IEventRepository
 
     public async Task DeleteAsync(Event entity, CancellationToken cancellationToken = default)
     {
-        dbContext.Events.Remove(entity);
+        entity.ArchivedAt = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }
